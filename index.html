@@ -1,0 +1,1621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Python Data Visualization: Scatter Plot | Alphagen Learning</title>
+
+  <!-- Google Fonts: Poppins & Fira Code -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500;600;700&family=Poppins:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- FontAwesome & Canvas Confetti CDN -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Poppins', 'sans-serif'],
+            mono: ['Fira Code', 'monospace']
+          },
+          colors: {
+            alphagen: {
+              purple: '#5E48C4',
+              purpleDark: '#4A3AAD',
+              purpleMid: '#7B6ED4',
+              purplePale: '#EAE7FE',
+              purpleGhost: '#F5F4FF',
+              yellow: '#FFD071',
+              yellowDark: '#E6B84A',
+              yellowPale: '#FFF3CC',
+              nearBlack: '#1A1A1A',
+              darkGrey: '#404048',
+              midGrey: '#888896',
+              lightGrey: '#F2F2F4',
+              cyan: '#59E4FB',
+              cyanDark: '#055F6E',
+              cyanPale: '#E0FAFE',
+              coral: '#ED5661',
+              coralDark: '#993040',
+              coralPale: '#FFF0F1'
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      margin: 0;
+      padding: 12px;
+      background-color: #0f081d;
+      font-family: 'Poppins', sans-serif;
+      color: #1A1A1A;
+      overflow-x: hidden;
+      user-select: none;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .stage-wrapper {
+      width: 100%;
+      max-width: 1280px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .slide-stage {
+      width: 1280px;
+      height: 720px;
+      margin: 0 auto;
+      position: relative;
+      overflow: hidden;
+      box-sizing: border-box;
+      background-color: #ffffff;
+      border-radius: 28px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+      border: 1px solid #EAE7FE;
+      transform-origin: top center;
+    }
+
+    .slide-panel {
+      width: 1280px;
+      height: 720px;
+      padding: 66px 42px 18px 42px;
+      display: none;
+      flex-direction: column;
+      justify-content: space-between;
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: 1;
+      box-sizing: border-box;
+      background: #ffffff;
+    }
+
+    .slide-panel.active {
+      display: flex;
+      animation: slideInSmooth 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes slideInSmooth {
+      from { opacity: 0; transform: scale(0.985) translateY(10px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .btn-interactive {
+      cursor: pointer;
+      transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    .btn-interactive:hover {
+      transform: translateY(-2px) scale(1.02);
+      box-shadow: 0 10px 20px -5px rgba(94, 72, 196, 0.3);
+    }
+    .btn-interactive:active {
+      transform: translateY(1px) scale(0.98);
+    }
+
+    .nav-bar {
+      width: 1280px;
+      margin: 12px auto 8px auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 16px;
+      transform-origin: top center;
+    }
+
+    .nav-btn {
+      background: #2A1C68;
+      color: #FFD071;
+      border: 2px solid #5E48C4;
+      padding: 10px 24px;
+      border-radius: 14px;
+      font-family: 'Poppins', sans-serif;
+      font-weight: 700;
+      font-size: 15px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.2s ease;
+    }
+    .nav-btn:hover:not(:disabled) {
+      background: #5E48C4;
+      color: #ffffff;
+      transform: scale(1.04);
+    }
+    .nav-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+    .nav-btn.finish-btn {
+      background: #FFD071;
+      color: #1A1A1A;
+      border-color: #FFD071;
+      animation: pulseFinish 1.6s infinite alternate;
+    }
+
+    @keyframes pulseFinish {
+      0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 208, 113, 0.6); }
+      100% { transform: scale(1.05); box-shadow: 0 0 16px 4px rgba(255, 208, 113, 0.4); }
+    }
+
+    .dot-indicator {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #2A1C68;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .dot-indicator.active {
+      background: #FFD071;
+      width: 18px;
+      border-radius: 10px;
+    }
+
+    .spark-wavy-underline {
+      position: relative;
+      display: inline-block;
+      color: #5E48C4;
+    }
+    .spark-wavy-underline::after {
+      content: '';
+      position: absolute;
+      left: 0;
+      bottom: -6px;
+      width: 100%;
+      height: 12px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 4' preserveAspectRatio='none'%3E%3Cpath d='M0 2 Q 5 0, 10 2 T 20 2' fill='none' stroke='%23FFD071' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E");
+      background-repeat: repeat-x;
+      background-size: 20px 12px;
+    }
+
+    .quiz-option {
+      background: #ffffff;
+      border: 2px solid #EAE7FE;
+      border-radius: 14px;
+      padding: 9px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #1A1A1A;
+      cursor: pointer;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      text-align: left;
+    }
+    .quiz-option:hover {
+      border-color: #5E48C4;
+      background: #F5F4FF;
+      transform: translateX(2px);
+    }
+    .quiz-option.selected-correct {
+      background: #f0fdf4 !important;
+      border-color: #22c55e !important;
+      color: #14532d !important;
+    }
+    .quiz-option.selected-wrong {
+      background: #FFF0F1 !important;
+      border-color: #ED5661 !important;
+      color: #993040 !important;
+    }
+
+    .checkbox-card {
+      background: #ffffff;
+      border: 2px solid #EAE7FE;
+      border-radius: 14px;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .checkbox-card:hover {
+      border-color: #5E48C4;
+      background: #F5F4FF;
+    }
+    .checkbox-card.checked {
+      background: #f0fdf4;
+      border-color: #22c55e;
+    }
+    .checkbox-box {
+      width: 21px;
+      height: 21px;
+      border: 2px solid #5E48C4;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      font-size: 11px;
+      transition: all 0.2s ease;
+      flex-shrink: 0;
+    }
+    .checkbox-card.checked .checkbox-box {
+      background: #22c55e;
+      border-color: #22c55e;
+    }
+
+    .code-select {
+      background: #1e293b;
+      color: #FFD071;
+      border: 1px solid #475569;
+      border-radius: 6px;
+      padding: 1px 5px;
+      font-family: 'Fira Code', monospace;
+      font-size: 10.5px;
+      font-weight: 700;
+      outline: none;
+      cursor: pointer;
+      transition: border-color 0.15s ease;
+    }
+    .code-select:hover, .code-select:focus {
+      border-color: #59E4FB;
+      background: #0f172a;
+    }
+
+    .code-line-row {
+      padding: 3px 7px;
+      border-radius: 8px;
+      border-left: 3px solid transparent;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .code-line-row:hover {
+      background: rgba(255, 255, 255, 0.05);
+    }
+    .code-line-row.active-line {
+      background: rgba(94, 72, 196, 0.28);
+      border-left-color: #FFD071;
+    }
+
+    .corr-tab {
+      background: #F5F4FF;
+      border: 2px solid #EAE7FE;
+      color: #5E48C4;
+      border-radius: 12px;
+      padding: 7px 14px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .corr-tab:hover {
+      border-color: #5E48C4;
+      background: #EAE7FE;
+    }
+    .corr-tab.active-corr-tab {
+      background: #5E48C4;
+      border-color: #5E48C4;
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(94, 72, 196, 0.28);
+    }
+  </style>
+</head>
+
+<body>
+<div class="stage-wrapper">
+
+  <!-- TOP ALPHAGEN BRANDING BAR -->
+  <header class="w-full bg-alphagen-purpleDark px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-white shadow-md rounded-2xl mb-3 border border-alphagen-purpleMid">
+    <div class="flex items-center gap-3">
+      <div class="bg-alphagen-yellow text-alphagen-nearBlack px-4 py-2 rounded-xl font-extrabold text-xs md:text-sm shadow-sm flex items-center gap-2">
+        <span class="tracking-wide">ALPHAGEN LEARNING</span>
+      </div>
+      <span class="font-extrabold text-base md:text-lg tracking-tight text-white">
+        Python Data Visualization: Scatter Plot
+      </span>
+    </div>
+
+    <div class="flex items-center gap-3">
+      <button onclick="toggleAudio()" id="top-audio-btn" class="bg-alphagen-purple hover:bg-alphagen-purpleMid text-white p-2 rounded-lg transition-all" title="Toggle Sound">
+        <i class="fa-solid fa-volume-high text-base" id="sound-icon"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- 1280x720 FIXED PRESENTATION STAGE -->
+  <div class="slide-stage">
+
+    <!-- Header Navigation Bar inside Stage -->
+    <header class="w-full bg-white border-b border-alphagen-purplePale px-6 py-2.5 flex items-center justify-between relative z-50">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-alphagen-purple flex items-center justify-center text-white text-xl shadow-md shadow-alphagen-purple/20">
+          <i class="fa-solid fa-braille"></i>
+        </div>
+        <div>
+          <h1 class="font-extrabold text-base text-alphagen-purple tracking-tight">Scatter Plot</h1>
+          <p class="text-xs font-semibold text-alphagen-yellowDark">Matplotlib Scatter Plots, Correlations, CSV &amp; Pandas</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5" id="header-dots-container"></div>
+
+      <div class="flex items-center gap-3">
+        <span id="slide-counter-pill" class="text-xs font-bold text-alphagen-purple bg-alphagen-purpleGhost px-3.5 py-1.5 rounded-full border border-alphagen-purplePale">
+          Slide 1 / 12
+        </span>
+
+        <select id="slide-dropdown" onchange="goToSlide(parseInt(this.value))" class="text-xs font-bold text-alphagen-nearBlack bg-alphagen-lightGrey hover:bg-slate-200 border border-slate-200 px-3 py-1.5 rounded-xl cursor-pointer focus:outline-none focus:border-alphagen-purple transition max-w-[235px]">
+          <option value="1">1. Title: Scatter Plot</option>
+          <option value="2">2. Recap &amp; Today's Agenda</option>
+          <option value="3">3. What is a Scatter Plot?</option>
+          <option value="4">4. Applications of Scatter Plots</option>
+          <option value="5">5. Which Data Types Work?</option>
+          <option value="6">6. Lab: Gaming Hours vs Scores</option>
+          <option value="7">7. Coding Activities (2 Scenarios)</option>
+          <option value="8">8. Section 2: CSV &amp; Pandas</option>
+          <option value="9">9. Sample CSV: cyclone_data.csv</option>
+          <option value="10">10. Lab: Cyclone Wind vs Rainfall</option>
+          <option value="11">11. Challenge: Ice Cream Sales</option>
+          <option value="12">12. Final Knowledge Check</option>
+        </select>
+
+        <button onclick="toggleAudio()" id="audio-btn" class="w-9 h-9 rounded-xl bg-alphagen-purpleGhost hover:bg-alphagen-purplePale text-alphagen-purple border border-alphagen-purplePale flex items-center justify-center text-sm transition btn-interactive" title="Toggle Sound">
+          <i class="fa-solid fa-volume-high"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- ================= SLIDE 1: TITLE SCREEN (NO BYLINE) ================= -->
+    <div id="slide-1" class="slide-panel active justify-center items-center text-center">
+      <div class="inline-flex items-center gap-2 bg-alphagen-purpleGhost border-2 border-alphagen-purplePale text-alphagen-purple text-xs font-extrabold px-6 py-2 rounded-full mb-6 tracking-wider uppercase">
+        <i class="fa-solid fa-braille text-alphagen-yellowDark"></i> PYTHON DATA ANALYTICS • PART 4
+      </div>
+
+      <h1 class="text-5xl md:text-6xl font-extrabold text-alphagen-nearBlack mb-10 tracking-tight leading-tight max-w-4xl">
+        <span class="spark-wavy-underline">Scatter Plot</span>
+      </h1>
+
+      <button onclick="nextSlide(); playSound('pop')" class="bg-alphagen-yellow hover:bg-alphagen-yellowDark text-alphagen-nearBlack font-extrabold text-xl px-12 py-5 rounded-2xl shadow-xl btn-interactive flex items-center gap-3">
+        <span>Start Exploring</span>
+        <i class="fa-solid fa-arrow-right"></i>
+      </button>
+    </div>
+
+    <!-- ================= SLIDE 2: RECAP & TODAY'S AGENDA ================= -->
+    <div id="slide-2" class="slide-panel bg-white justify-between">
+      <div>
+        <span class="text-xs uppercase font-extrabold tracking-wider text-alphagen-purple bg-alphagen-purpleGhost px-4 py-1.5 rounded-md border border-alphagen-purplePale">Lesson Overview</span>
+        <h2 class="text-3xl font-extrabold text-alphagen-purple mt-1">What Was Done Before &amp; Today's Agenda</h2>
+      </div>
+
+      <div class="grid grid-cols-2 gap-8 my-auto items-stretch">
+        <div class="bg-alphagen-purpleGhost border-2 border-alphagen-purplePale rounded-3xl p-6 flex flex-col justify-between shadow-sm">
+          <div>
+            <div class="flex items-center gap-3 mb-4">
+              <div class="w-11 h-11 rounded-2xl bg-alphagen-purple text-white text-lg flex items-center justify-center shadow">
+                <i class="fa-solid fa-clock-rotate-left"></i>
+              </div>
+              <h3 class="font-extrabold text-xl text-alphagen-purple">What Was Done Before</h3>
+            </div>
+
+            <ul class="space-y-3 text-sm font-semibold text-alphagen-nearBlack">
+              <li class="bg-white p-3.5 rounded-2xl border border-alphagen-purplePale flex items-center gap-3 shadow-sm">
+                <span class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center font-extrabold text-xs shrink-0"><i class="fa-solid fa-check"></i></span>
+                <span><strong>5 Types of Data</strong> (Numerical, Categorical, Ordinal, Time-Series, Boolean)</span>
+              </li>
+              <li class="bg-white p-3.5 rounded-2xl border border-alphagen-purplePale flex items-center gap-3 shadow-sm">
+                <span class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center font-extrabold text-xs shrink-0"><i class="fa-solid fa-check"></i></span>
+                <span><strong>Installing Python Libraries</strong> (Matplotlib, NumPy, Pandas)</span>
+              </li>
+              <li class="bg-white p-3.5 rounded-2xl border border-alphagen-purplePale flex items-center gap-3 shadow-sm">
+                <span class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center font-extrabold text-xs shrink-0"><i class="fa-solid fa-check"></i></span>
+                <span><strong>Graph Types</strong> (Line, Bar, Scatter, Pie, Histogram)</span>
+              </li>
+              <li class="bg-white p-3.5 rounded-2xl border border-alphagen-purplePale flex items-center gap-3 shadow-sm">
+                <span class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center font-extrabold text-xs shrink-0"><i class="fa-solid fa-check"></i></span>
+                <span><strong>Line Plot &amp; Bar Chart</strong> with CSV &amp; Pandas</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="bg-slate-900 border-2 border-slate-800 rounded-3xl p-6 text-white flex flex-col justify-between shadow-xl">
+          <div>
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3.5 mb-4">
+              <span class="bg-alphagen-yellow text-alphagen-nearBlack text-xs font-extrabold px-4 py-1.5 rounded-full uppercase tracking-wider">TODAY'S AGENDA</span>
+              <span class="text-xs font-mono text-alphagen-cyan font-bold">SCATTER + CSV</span>
+            </div>
+
+            <div class="space-y-3">
+              <div class="bg-slate-950 p-3.5 rounded-2xl border border-slate-800 flex items-center gap-3.5">
+                <div class="w-9 h-9 rounded-xl bg-alphagen-purple text-white font-extrabold flex items-center justify-center shrink-0">1</div>
+                <span class="text-sm font-bold text-slate-100">What is a Scatter Plot &amp; real-world uses</span>
+              </div>
+              <div class="bg-slate-950 p-3.5 rounded-2xl border border-slate-800 flex items-center gap-3.5">
+                <div class="w-9 h-9 rounded-xl bg-alphagen-cyan text-alphagen-nearBlack font-extrabold flex items-center justify-center shrink-0">2</div>
+                <span class="text-sm font-bold text-slate-100">Plotting our first Scatter Plot with <code class="font-mono text-cyan-300 text-xs">plt.scatter()</code></span>
+              </div>
+              <div class="bg-slate-950 p-3.5 rounded-2xl border border-slate-800 flex items-center gap-3.5">
+                <div class="w-9 h-9 rounded-xl bg-alphagen-yellow text-alphagen-nearBlack font-extrabold flex items-center justify-center shrink-0">3</div>
+                <span class="text-sm font-bold text-slate-100">Using CSV and Pandas to plot a Scatter Plot</span>
+              </div>
+              <div class="bg-slate-950 p-3.5 rounded-2xl border border-slate-800 flex items-center gap-3.5">
+                <div class="w-9 h-9 rounded-xl bg-alphagen-coral text-white font-extrabold flex items-center justify-center shrink-0">4</div>
+                <span class="text-sm font-bold text-slate-100">Analyzing relationships &amp; correlations</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= SLIDE 3: WHAT IS A SCATTER PLOT? ================= -->
+    <div id="slide-3" class="slide-panel bg-white justify-between">
+      <div>
+        <span class="text-xs uppercase font-extrabold tracking-wider text-alphagen-purple bg-alphagen-purpleGhost px-4 py-1.5 rounded-md border border-alphagen-purplePale">Core Concept</span>
+        <h2 class="text-3xl font-extrabold text-alphagen-purple mt-1">What is a Scatter Plot?</h2>
+      </div>
+
+      <div class="grid grid-cols-12 gap-6 my-auto items-stretch">
+        <!-- Left Explanation -->
+        <div class="col-span-6 flex flex-col justify-between gap-4">
+          <div class="bg-alphagen-purpleGhost border-2 border-alphagen-purplePale rounded-3xl p-5 shadow-sm">
+            <h3 class="font-extrabold text-lg text-alphagen-purple mb-2 flex items-center gap-2">
+              <i class="fa-solid fa-circle-dot text-alphagen-yellowDark"></i> Plotting Points on a Grid
+            </h3>
+            <p class="text-sm font-medium text-alphagen-nearBlack leading-relaxed">
+              A <strong>scatter plot</strong> displays data as individual points on a two-axis grid. Each point represents <strong>one observation</strong> defined by its <strong>x-value</strong> (horizontal position) and <strong>y-value</strong> (vertical position).
+            </p>
+          </div>
+
+          <div class="bg-slate-900 border-2 border-slate-800 rounded-3xl p-5 text-white shadow-xl">
+            <div class="text-xs font-extrabold text-alphagen-yellow uppercase tracking-wider mb-2">Basic Syntax Breakdown</div>
+            <div class="bg-slate-950 rounded-2xl border border-slate-800 p-3.5 font-mono text-sm text-center mb-3">
+              <span class="text-cyan-300">plt.</span><span class="text-yellow-300 font-bold">scatter</span>(<span class="text-emerald-300">x_values</span>, <span class="text-pink-300">y_values</span>)
+            </div>
+            <div class="grid grid-cols-2 gap-3 text-xs">
+              <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-2.5">
+                <div class="font-mono font-bold text-emerald-300 mb-0.5">x_values</div>
+                <div class="text-slate-300">Horizontal position of each dot along the x-axis.</div>
+              </div>
+              <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-2.5">
+                <div class="font-mono font-bold text-pink-300 mb-0.5">y_values</div>
+                <div class="text-slate-300">Vertical position of each dot along the y-axis.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Interactive Correlation Explorer -->
+        <div class="col-span-6 bg-alphagen-purpleGhost border-2 border-alphagen-purplePale rounded-3xl p-5 flex flex-col justify-between items-center shadow-sm">
+          <div class="w-full flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-extrabold text-alphagen-purple uppercase"><i class="fa-solid fa-magnifying-glass-chart mr-1"></i> Pattern Explorer</span>
+            <div class="flex gap-1.5">
+              <button id="corr-btn-pos" onclick="setCorrelationMode('positive')" class="corr-tab active-corr-tab">Positive</button>
+              <button id="corr-btn-neg" onclick="setCorrelationMode('negative')" class="corr-tab">Negative</button>
+              <button id="corr-btn-none" onclick="setCorrelationMode('none')" class="corr-tab">No Correlation</button>
+            </div>
+          </div>
+
+          <div class="my-auto w-full bg-white rounded-2xl border-2 border-slate-300 p-2 shadow-md flex items-center justify-center">
+            <canvas id="canvas-s3-corr" width="480" height="230" class="w-full h-auto rounded-lg"></canvas>
+          </div>
+
+          <div id="corr-caption" class="w-full bg-white p-3 rounded-xl border border-alphagen-purplePale text-center text-xs font-bold text-alphagen-purple">
+            <strong class="text-emerald-700">Positive Correlation:</strong> As X increases, Y also goes <strong>up</strong> (points slope upward from left to right).
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= SLIDE 4: APPLICATIONS OF SCATTER PLOTS ================= -->
+    <div id="slide-4" class="slide-panel bg-white justify-between">
+      <div>
+        <span class="text-xs uppercase font-extrabold tracking-wider text-alphagen-purple bg-alphagen-purpleGhost px-4 py-1.5 rounded-md border border-alphagen-purplePale">Real-World Uses</span>
+        <h2 class="text-3xl font-extrabold text-alphagen-purple mt-1">Applications of Scatter Plots</h2>
+      </div>
+
+      <div class="grid grid-cols-3 gap-4 my-auto">
+        <div class="bg-alphagen-purpleGhost border-2 border-alphagen-purplePale rounded-2xl p-4 shadow-sm">
+          <div class="w-10 h-10 rounded-xl bg-alphagen-purple text-white flex items-center justify-center text-lg mb-2.5 shadow">
+            <i class="fa-solid fa-futbol"></i>
+          </div>
+          <h3 class="font-extrabold text-base text-alphagen-purple mb-1">Sports Analytics</h3>
+          <p class="text-xs text-alphagen-darkGrey font-medium leading-relaxed">Comparing a player's training hours against match performance scores.</p>
+        </div>
+
+        <div class="bg-alphagen-yellowPale/60 border-2 border-alphagen-yellowDark rounded-2xl p-4 shadow-sm">
+          <div class="w-10 h-10 rounded-xl bg-alphagen-yellow text-alphagen-nearBlack flex items-center justify-center text-lg mb-2.5 shadow">
+            <i class="fa-solid fa-graduation-cap"></i>
+          </div>
+          <h3 class="font-extrabold text-base text-alphagen-nearBlack mb-1">Education</h3>
+          <p class="text-xs text-alphagen-darkGrey font-medium leading-relaxed">Examining the link between study time and exam results across students.</p>
+        </div>
+
+        <div class="bg-alphagen-cyanPale/60 border-2 border-alphagen-cyanDark/30 rounded-2xl p-4 shadow-sm">
+          <div class="w-10 h-10 rounded-xl bg-alphagen-cyan text-alphagen-nearBlack flex items-center justify-center text-lg mb-2.5 shadow">
+            <i class="fa-solid fa-bag-shopping"></i>
+          </div>
+          <h3 class="font-extrabold text-base text-alphagen-cyanDark mb-1">Retail / E-commerce</h3>
+          <p class="text-xs text-alphagen-darkGrey font-medium leading-relaxed">Plotting ad spend against sales revenue to identify return on investment.</p>
+        </div>
+
+        <div class="bg-alphagen-coralPale border-2 border-alphagen-coral/40 rounded-2xl p-4 shadow-sm">
+          <div class="w-10 h-10 rounded-xl bg-alphagen-coral text-white flex items-center justify-center text-lg mb-2.5 shadow">
+            <i class="fa-solid fa-share-nodes"></i>
+          </div>
+          <h3 class="font-extrabold text-base text-alphagen-coralDark mb-1">Social Media</h3>
+          <p class="text-xs text-alphagen-darkGrey font-medium leading-relaxed">Correlating number of posts per week with follower growth rate.</p>
+        </div>
+
+        <div class="bg-alphagen-purpleGhost border-2 border-alphagen-purplePale rounded-2xl p-4 shadow-sm">
+          <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center text-lg mb-2.5 shadow">
+            <i class="fa-solid fa-notes-medical"></i>
+          </div>
+          <h3 class="font-extrabold text-base text-emerald-800 mb-1">Healthcare</h3>
+          <p class="text-xs text-alphagen-darkGrey font-medium leading-relaxed">Visualising the relationship between age and recovery time after surgery.</p>
+        </div>
+
+        <div class="bg-slate-900 border-2 border-slate-800 rounded-2xl p-4 text-white shadow-lg">
+          <div class="w-10 h-10 rounded-xl bg-alphagen-yellow text-alphagen-nearBlack flex items-center justify-center text-lg mb-2.5 shadow">
+            <i class="fa-solid fa-leaf"></i>
+          </div>
+          <h3 class="font-extrabold text-base text-alphagen-yellow mb-1">Environment</h3>
+          <p class="text-xs text-slate-300 font-medium leading-relaxed">Showing how average temperature changes with CO₂ emission levels.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= SLIDE 5: WHICH DATA TYPES WORK? ================= -->
+    <div id="slide-5" class="slide-panel bg-white justify-between">
+      <div>
+        <span class="text-xs uppercase font-extrabold tracking-wider text-alphagen-purple bg-alphagen-purpleGhost px-4 py-1.5 rounded-md border border-alphagen-purplePale">Interactive Check</span>
+        <h2 class="text-3xl font-extrabold text-alphagen-purple mt-1">Which Data Types Work with Scatter Plots?</h2>
+      </div>
+
+      <div class="grid grid-cols-5 gap-3 my-auto">
+        <button onclick="checkScatterDataType('numerical', this)" class="quiz-option flex-col items-center justify-center text-center p-5 gap-2">
+          <i class="fa-solid fa-hashtag text-2xl text-alphagen-purple"></i>
+          <span class="font-extrabold text-sm">Numerical (X &amp; Y)</span>
+        </button>
+
+        <button onclick="checkScatterDataType('continuous', this)" class="quiz-option flex-col items-center justify-center text-center p-5 gap-2">
+          <i class="fa-solid fa-wave-square text-2xl text-alphagen-purple"></i>
+          <span class="font-extrabold text-sm">Continuous</span>
+        </button>
+
+        <button onclick="checkScatterDataType('paired', this)" class="quiz-option flex-col items-center justify-center text-center p-5 gap-2">
+          <i class="fa-solid fa-link text-2xl text-alphagen-purple"></i>
+          <span class="font-extrabold text-sm">Paired Observations</span>
+        </button>
+
+        <button onclick="checkScatterDataType('singlecat', this)" class="quiz-option flex-col items-center justify-center text-center p-5 gap-2">
+          <i class="fa-solid fa-tags text-2xl text-alphagen-purple"></i>
+          <span class="font-extrabold text-sm">Single Category Name</span>
+        </button>
+
+        <button onclick="checkScatterDataType('unpaired', this)" class="quiz-option flex-col items-center justify-center text-center p-5 gap-2">
+          <i class="fa-solid fa-align-left text-2xl text-alphagen-purple"></i>
+          <span class="font-extrabold text-sm">Unpaired Text List</span>
+        </button>
+      </div>
+
+      <div id="sc-dt-feedback" class="bg-alphagen-purpleGhost border-2 border-alphagen-purplePale rounded-2xl p-4 text-center text-sm font-bold text-alphagen-purple min-h-[78px] flex flex-col items-center justify-center gap-1">
+        <span>Click any data type card above to see if it works best with a Scatter Plot!</span>
+        <span class="text-xs font-semibold text-alphagen-midGrey">Found correct types: <strong id="sc-dt-count" class="text-alphagen-purple">0 / 3</strong></span>
+      </div>
+    </div>
+
+    <!-- ================= SLIDE 6: LAB — GAMING HOURS VS TEST SCORES ================= -->
+    <div id="slide-6" class="slide-panel bg-white justify-between">
+      <div>
+        <span class="text-xs uppercase font-extrabold tracking-wider text-alphagen-purple bg-alphagen-purpleGhost px-4 py-1.5 rounded-md border border-alphagen-purplePale">First Plot • Interactive Lab</span>
+        <h2 class="text-3xl font-extrabold text-alphagen-purple mt-1">Gaming Hours vs Test Scores</h2>
+      </div>
+
+      <div class="grid grid-cols-12 gap-5 my-auto items-stretch">
+        <div class="col-span-7 bg-slate-900 border-2 border-slate-800 rounded-3xl p-4 text-white flex flex-col justify-between shadow-xl">
+          <div class="bg-slate-950 p-3 rounded-2xl border border-slate-800 font-mono text-[10.5px] leading-snug space-y-1 max-h-[345px] overflow-y-auto">
+            <div id="s6-line-1" onclick="explainS6Line(1)" class="code-line-row active-line">
+              <div class="text-emerald-400 italic"># Import required libraries</div>
+              <div><span class="text-purple-400 font-bold">import</span> <span class="text-cyan-300">matplotlib.pyplot</span> <span class="text-purple-400 font-bold">as</span> plt</div>
+              <div><span class="text-purple-400 font-bold">import</span> <span class="text-cyan-300">numpy</span> <span class="text-purple-400 font-bold">as</span> np</div>
+            </div>
+
+            <div id="s6-line-2" onclick="explainS6Line(2)" class="code-line-row">
+              <div class="text-emerald-400 italic"># Gaming hours per week (x-axis)</div>
+              <div>gaming_hours = np.array([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20])</div>
+              <div class="text-emerald-400 italic pt-0.5"># Test scores (%) (y-axis)</div>
+              <div>test_scores  = np.array([96, 94, 91, 92, 88, 86, 89, 83, 81, 85, 79, 77, 80, 74, 72, 76, 68, 71, 65])</div>
+            </div>
+
+            <div id="s6-line-3" onclick="explainS6Line(3)" class="code-line-row space-y-1">
+              <div class="text-emerald-400 italic"># Create the scatter plot</div>
+              <div>plt.<span class="text-yellow-300 font-bold">scatter</span>(</div>
+              <div class="pl-4">gaming_hours, test_scores,</div>
+              <div class="pl-4">color=<select id="s6-color" onchange="explainS6Line(3); renderS6Scatter()" class="code-select">
+                <option value="#FF8C00" selected>'darkorange'</option>
+                <option value="#4682B4">'steelblue'</option>
+                <option value="#008080">'teal'</option>
+                <option value="#6A0DAD">'#6A0DAD'</option>
+                <option value="#ED5661">'#ED5661'</option>
+              </select>,</div>
+              <div class="pl-4">marker=<select id="s6-marker" onchange="explainS6Line(3); renderS6Scatter()" class="code-select">
+                <option value="D" selected>'D' (Diamond)</option>
+                <option value="o">'o' (Circle)</option>
+                <option value="s">'s' (Square)</option>
+                <option value="^">'^' (Triangle Up)</option>
+                <option value="*">'*' (Star)</option>
+              </select>,</div>
+              <div class="pl-4">s=<select id="s6-size" onchange="explainS6Line(3); renderS6Scatter()" class="code-select">
+                <option value="60">60</option>
+                <option value="100">100</option>
+                <option value="120" selected>120</option>
+                <option value="160">160</option>
+              </select>, <span class="text-emerald-400 italic"># size of each marker</span></div>
+              <div class="pl-4">edgecolors=<select id="s6-edge" onchange="explainS6Line(3); renderS6Scatter()" class="code-select">
+                <option value="none" selected>None</option>
+                <option value="#1A1A1A">'black'</option>
+                <option value="#5E48C4">'purple'</option>
+              </select>, alpha=<select id="s6-alpha" onchange="explainS6Line(3); renderS6Scatter()" class="code-select">
+                <option value="0.5">0.5</option>
+                <option value="0.8">0.8</option>
+                <option value="1.0" selected>1.0</option>
+              </select></div>
+              <div>)</div>
+            </div>
+
+            <div id="s6-line-4" onclick="explainS6Line(4)" class="code-line-row space-y-0.5">
+              <div class="text-emerald-400 italic"># Add title and axis labels</div>
+              <div>plt.title(<span class="text-emerald-300">'Gaming Hours vs Test Scores'</span>)</div>
+              <div>plt.xlabel(<span class="text-emerald-300">'Gaming Hours Per Week'</span>)</div>
+              <div>plt.ylabel(<span class="text-emerald-300">'Test Score (%)'</span>)</div>
+            </div>
+
+            <div id="s6-line-5" onclick="explainS6Line(5)" class="code-line-row space-y-0.5">
+              <div class="text-emerald-400 italic"># Add grid, save PNG, and display</div>
+              <div>plt.grid(True, linestyle=<span class="text-emerald-300">'--'</span>, alpha=0.6)</div>
+              <div>plt.savefig(<span class="text-emerald-300">'gaming_vs_scores.png'</span>, dpi=150, bbox_inches=<span class="text-emerald-300">'tight'</span>)</div>
+              <div>plt.show()</div>
+            </div>
+          </div>
+
+          <div id="s6-explain" class="bg-slate-950/95 p-3 rounded-2xl border border-alphagen-cyan/40 text-xs font-sans text-slate-200 leading-relaxed">
+            <strong class="text-alphagen-yellow"><i class="fa-solid fa-circle-info mr-1"></i> Syntax Tip:</strong> Change any dropdown above (<code class="font-mono text-cyan-300">color</code>, <code class="font-mono">marker</code>, <code class="font-mono">s</code>, <code class="font-mono">edgecolors</code>, <code class="font-mono">alpha</code>) or click a code block to see how each part works!
+          </div>
+        </div>
+
+        <div class="col-span-5 bg-alphagen-purpleGhost border-2 border-alphagen-purplePale rounded-3xl p-4 flex flex-col justify-between items-center">
+          <div class="w-full flex justify-between items-center">
+            <span class="text-xs font-extrabold text-alphagen-purple uppercase"><i class="fa-solid fa-braille mr-1"></i> Live Scatter Plot</span>
+            <span class="text-[10px] font-mono font-bold bg-white px-2.5 py-0.5 rounded-full border border-alphagen-purplePale text-alphagen-purple">19 Students</span>
+          </div>
+
+          <div class="my-auto w-full bg-white rounded-2xl border-2 border-slate-300 p-2 shadow-md flex items-center justify-center">
+            <canvas id="canvas-s6-scatter" width="440" height="310" class="w-full h-auto rounded-lg"></canvas>
+          </div>
+
+          <div class="w-full bg-white p-2 rounded-xl border border-alphagen-purplePale text-center text-[11px] font-bold text-alphagen-purple">
+            Notice the <strong>negative correlation</strong>: more gaming hours → lower scores.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= SLIDE 7: CODING ACTIVITIES — 2 SCENARIOS ================= -->
+    <div id="slide-7" class="slide-panel bg-white justify-between">
+      <div>
+        <span class="text-xs uppercase font-extrabold tracking-wider text-alphagen-purple bg-alphagen-purpleGhost px-4 py-1.5 rounded-md border border-alphagen-purplePale">Hands-On Practice</span>
+        <h2 class="text-3xl font-extrabold text-alphagen-purple mt-1">Coding Activities: Two Real-World Scenarios</h2>
+      </div>
+
+      <div class="grid grid-cols-2 gap-6 my-auto items-stretch">
+        <!-- Activity 1: Sleep Hours vs Energy Level -->
+        <div class="bg-alphagen-purpleGhost border-2 border-alphagen-purplePale rounded-3xl p-5 flex flex-col justify-between">
+          <div>
+            <span class="bg-alphagen-purple text-white text-xs font-extrabold px-3.5 py-1 rounded-full uppercase">ACTIVITY 1 • SCENARIO</span>
+            <h3 class="font-extrabold text-lg text-alphagen-purple mt-2 mb-1">Sleep Hours vs Energy Level</h3>
+            <p class="text-xs font-medium text-alphagen-darkGrey mb-3 leading-relaxed">
+              Imagine you are tracking your <strong>sleep hours</strong> (x-axis) and your <strong>energy level out of 10</strong> (y-axis) for 6 school days.
+            </p>
+
+            <div class="space-y-2 text-xs">
+              <div class="checkbox-card" id="a1-1" onclick="toggleCheck('a1-1', 'a1', 3)">
+                <div class="checkbox-box"><i class="fa-solid fa-check"></i></div>
+                <span class="font-bold text-alphagen-nearBlack">1. Create a scatter plot with your own 6 pairs of sleep and energy values.</span>
+              </div>
+              <div class="checkbox-card" id="a1-2" onclick="toggleCheck('a1-2', 'a1', 3)">
+                <div class="checkbox-box"><i class="fa-solid fa-check"></i></div>
+                <span class="font-bold text-alphagen-nearBlack">2. Customize the marker color and shape, add a visible outline, and adjust transparency.</span>
+              </div>
+              <div class="checkbox-card" id="a1-3" onclick="toggleCheck('a1-3', 'a1', 3)">
+                <div class="checkbox-box"><i class="fa-solid fa-check"></i></div>
+                <span class="font-bold text-alphagen-nearBlack">3. Label the title and both axes clearly, and save your chart as <strong>sleep_vs_energy.png</strong>.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-3 p-2.5 bg-white border border-alphagen-purplePale rounded-xl text-[11px] font-bold text-alphagen-purple">
+            <strong>Observation:</strong> As sleep increases, what happens to your energy level? (<span id="a1-count">0 / 3</span> done)
+          </div>
+        </div>
+
+        <!-- Activity 2: Daily Practice Minutes vs Typing Speed -->
+        <div class="bg-alphagen-yellowPale/60 border-2 border-alphagen-yellowDark rounded-3xl p-5 flex flex-col justify-between">
+          <div>
+            <span class="bg-alphagen-yellow text-alphagen-nearBlack text-xs font-extrabold px-3.5 py-1 rounded-full uppercase">ACTIVITY 2 • SCENARIO</span>
+            <h3 class="font-extrabold text-lg text-alphagen-nearBlack mt-2 mb-1">Daily Practice Minutes vs Typing Speed</h3>
+            <p class="text-xs font-medium text-alphagen-darkGrey mb-3 leading-relaxed">
+              Suppose a student practices typing every day and records <strong>practice minutes</strong> (x-axis) against <strong>words per minute</strong> (y-axis) across 6 weeks.
+            </p>
+
+            <div class="space-y-2 text-xs">
+              <div class="checkbox-card" id="a2-1" onclick="toggleCheck('a2-1', 'a2', 3)">
+                <div class="checkbox-box"><i class="fa-solid fa-check"></i></div>
+                <span class="font-bold text-alphagen-nearBlack">1. Build a scatter plot comparing the 6 weeks of practice minutes and typing speed.</span>
+              </div>
+              <div class="checkbox-card" id="a2-2" onclick="toggleCheck('a2-2', 'a2', 3)">
+                <div class="checkbox-box"><i class="fa-solid fa-check"></i></div>
+                <span class="font-bold text-alphagen-nearBlack">2. Experiment with marker size and pick a different color and shape from Activity 1.</span>
+              </div>
+              <div class="checkbox-card" id="a2-3" onclick="toggleCheck('a2-3', 'a2', 3)">
+                <div class="checkbox-box"><i class="fa-solid fa-check"></i></div>
+                <span class="font-bold text-alphagen-nearBlack">3. Add a background grid and save your chart as <strong>practice_vs_typing.png</strong>.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-3 p-2.5 bg-white border border-alphagen-yellowDark rounded-xl text-[11px] font-bold text-alphagen-nearBlack">
+            <strong>Observation:</strong> Does more practice show an upward, downward, or flat pattern? (<span id="a2-count">0 / 3</span> done)
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= SLIDE 8: SECTION 2 DIVIDER ================= -->
+    <div id="slide-8" class="slide-panel justify-center items-center text-center bg-alphagen-purpleGhost">
+      <div class="inline-flex items-center gap-2 bg-white border-2 border-alphagen-purplePale text-alphagen-purple text-xs font-extrabold px-6 py-2 rounded-full mb-5 tracking-wider uppercase shadow-sm">
+        <i class="fa-solid fa-file-csv text-alphagen-yellowDark"></i> SECTION 2
+      </div>
+
+      <h2 class="text-4xl md:text-5xl font-extrabold text-alphagen-nearBlack mb-6 leading-tight max-w-3xl">
+        Scatter Plot Using <br><span class="spark-wavy-underline">CSV and Pandas</span>
+      </h2>
+
+      <button onclick="nextSlide(); playSound('pop')" class="bg-alphagen-purple hover:bg-alphagen-purpleDark text-white font-extrabold text-lg px-10 py-4 rounded-2xl shadow-lg btn-interactive flex items-center gap-3">
+        <span>Continue to Section 2</span>
+        <i class="fa-solid fa-arrow-right"></i>
+      </button>
+    </div>
+
+    <!-- ================= SLIDE 9: SAMPLE CSV — cyclone_data.csv ================= -->
+    <div id="slide-9" class="slide-panel bg-white justify-between">
+      <div>
+        <span class="text-xs uppercase font-extrabold tracking-wider text-alphagen-purple bg-alphagen-purpleGhost px-4 py-1.5 rounded-md border border-alphagen-purplePale">Dataset Preview</span>
+        <h2 class="text-3xl font-extrabold text-alphagen-purple mt-1">Sample CSV: <code class="font-mono">cyclone_data.csv</code></h2>
+      </div>
+
+      <div class="grid grid-cols-12 gap-6 my-auto items-stretch">
+        <div class="col-span-5 bg-slate-900 border-2 border-slate-800 rounded-3xl p-5 text-white flex flex-col justify-between shadow-xl">
+          <div>
+            <div class="flex items-center justify-between border-b border-slate-800 pb-2.5 mb-3">
+              <span class="font-mono text-xs font-extrabold text-alphagen-yellow">cyclone_data.csv</span>
+              <span class="text-[10px] font-mono bg-slate-800 text-cyan-300 px-2.5 py-0.5 rounded-full">25 Cyclones (A–Y)</span>
+            </div>
+            <div class="bg-slate-950 p-3 rounded-2xl border border-slate-800 font-mono text-[11px] leading-relaxed max-h-[260px] overflow-y-auto">
+              <div class="text-alphagen-yellow font-bold border-b border-slate-800 pb-1 mb-1">Cyclone,WindSpeed,Rainfall</div>
+              <div class="text-emerald-300">A,65,80</div>
+              <div class="text-emerald-300">B,75,95</div>
+              <div class="text-emerald-300">C,85,120</div>
+              <div class="text-emerald-300">D,90,110</div>
+              <div class="text-emerald-300">E,100,145</div>
+              <div class="text-emerald-300">F,110,150</div>
+              <div class="text-emerald-300">G,120,180</div>
+              <div class="text-slate-400 italic py-0.5">... (Cyclones H through W) ...</div>
+              <div class="text-emerald-300">X,290,450</div>
+              <div class="text-emerald-300">Y,300,500</div>
+            </div>
+          </div>
+          <div class="text-[11px] font-bold text-alphagen-cyan bg-slate-950 border border-slate-800 rounded-xl p-2.5 font-mono">
+            data = pd.read_csv('cyclone_data.csv')
+          </div>
+        </div>
+
+        <div class="col-span-7 bg-alphagen-purpleGhost border-2 border-alphagen-purplePale rounded-3xl p-5 flex flex-col justify-between">
+          <div>
+            <h3 class="font-extrabold text-base text-alphagen-purple mb-2.5">How Pandas Loads It into a DataFrame</h3>
+            <div class="bg-white rounded-2xl border-2 border-alphagen-purplePale overflow-hidden shadow-sm">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="bg-alphagen-purple text-white font-extrabold">
+                    <th class="p-2 border-r border-alphagen-purpleMid">Index</th>
+                    <th class="p-2 border-r border-alphagen-purpleMid">data['Cyclone']</th>
+                    <th class="p-2 border-r border-alphagen-purpleMid">data['WindSpeed']</th>
+                    <th class="p-2">data['Rainfall']</th>
+                  </tr>
+                </thead>
+                <tbody class="font-mono font-semibold text-alphagen-nearBlack">
+                  <tr class="border-b border-alphagen-purplePale"><td class="p-2 border-r border-alphagen-purplePale text-slate-400">0</td><td class="p-2 border-r border-alphagen-purplePale">A</td><td class="p-2 border-r border-alphagen-purplePale text-alphagen-purple font-bold">65</td><td class="p-2 text-emerald-700 font-bold">80</td></tr>
+                  <tr class="border-b border-alphagen-purplePale bg-alphagen-purpleGhost/40"><td class="p-2 border-r border-alphagen-purplePale text-slate-400">1</td><td class="p-2 border-r border-alphagen-purplePale">B</td><td class="p-2 border-r border-alphagen-purplePale text-alphagen-purple font-bold">75</td><td class="p-2 text-emerald-700 font-bold">95</td></tr>
+                  <tr class="border-b border-alphagen-purplePale"><td class="p-2 border-r border-alphagen-purplePale text-slate-400">2</td><td class="p-2 border-r border-alphagen-purplePale">C</td><td class="p-2 border-r border-alphagen-purplePale text-alphagen-purple font-bold">85</td><td class="p-2 text-emerald-700 font-bold">120</td></tr>
+                  <tr class="border-b border-alphagen-purplePale bg-alphagen-purpleGhost/40"><td class="p-2 border-r border-alphagen-purplePale text-slate-400">3</td><td class="p-2 border-r border-alphagen-purplePale">D</td><td class="p-2 border-r border-alphagen-purplePale text-alphagen-purple font-bold">90</td><td class="p-2 text-emerald-700 font-bold">110</td></tr>
+                  <tr class="border-b border-alphagen-purplePale"><td class="p-2 border-r border-alphagen-purplePale text-slate-400">...</td><td class="p-2 border-r border-alphagen-purplePale">...</td><td class="p-2 border-r border-alphagen-purplePale">...</td><td class="p-2">...</td></tr>
+                  <tr class="border-b border-alphagen-purplePale bg-alphagen-purpleGhost/40"><td class="p-2 border-r border-alphagen-purplePale text-slate-400">23</td><td class="p-2 border-r border-alphagen-purplePale">X</td><td class="p-2 border-r border-alphagen-purplePale text-alphagen-purple font-bold">290</td><td class="p-2 text-emerald-700 font-bold">450</td></tr>
+                  <tr><td class="p-2 border-r border-alphagen-purplePale text-slate-400">24</td><td class="p-2 border-r border-alphagen-purplePale">Y</td><td class="p-2 border-r border-alphagen-purplePale text-alphagen-purple font-bold">300</td><td class="p-2 text-emerald-700 font-bold">500</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="text-xs font-bold text-alphagen-purple bg-white p-2.5 rounded-xl border border-alphagen-purplePale text-center">
+            Save <code>cyclone_data.csv</code> in the same folder as your Python script!
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= SLIDE 10: LAB — CYCLONE WIND SPEED VS RAINFALL ================= -->
+    <div id="slide-10" class="slide-panel bg-white justify-between">
+      <div>
+        <span class="text-xs uppercase font-extrabold tracking-wider text-alphagen-purple bg-alphagen-purpleGhost px-4 py-1.5 rounded-md border border-alphagen-purplePale">Interactive Lab • CSV + Pandas</span>
+        <h2 class="text-3xl font-extrabold text-alphagen-purple mt-1">Cyclone Wind Speed vs Rainfall</h2>
+      </div>
+
+      <div class="grid grid-cols-12 gap-5 my-auto items-stretch">
+        <div class="col-span-7 bg-slate-900 border-2 border-slate-800 rounded-3xl p-4 text-white flex flex-col justify-between shadow-xl">
+          <div class="bg-slate-950 p-3.5 rounded-2xl border border-slate-800 font-mono text-[11px] leading-relaxed space-y-1.5 max-h-[345px] overflow-y-auto">
+            <div class="text-emerald-400 italic"># Import required libraries</div>
+            <div><span class="text-purple-400 font-bold">import</span> pandas <span class="text-purple-400 font-bold">as</span> pd</div>
+            <div><span class="text-purple-400 font-bold">import</span> matplotlib.pyplot <span class="text-purple-400 font-bold">as</span> plt</div>
+
+            <div class="text-emerald-400 italic pt-1"># Read CSV file</div>
+            <div>data = pd.<span class="text-yellow-300 font-bold">read_csv</span>(<span class="text-emerald-300">'cyclone_data.csv'</span>)</div>
+
+            <div class="text-emerald-400 italic pt-1"># Create scatter plot</div>
+            <div class="bg-slate-900/90 p-2 rounded-xl border border-alphagen-purpleMid space-y-1">
+              <div>plt.<span class="text-yellow-300 font-bold">scatter</span>(</div>
+              <div class="pl-4">data[<span class="text-emerald-300">'WindSpeed'</span>],</div>
+              <div class="pl-4">data[<span class="text-emerald-300">'Rainfall'</span>],</div>
+              <div class="pl-4">marker=<select id="s10-marker" onchange="renderS10Cyclone()" class="code-select">
+                <option value="o" selected>'o' (Circle)</option>
+                <option value="s">'s' (Square)</option>
+                <option value="D">'D' (Diamond)</option>
+                <option value="^">'^' (Triangle Up)</option>
+              </select>,</div>
+              <div class="pl-4">color=<select id="s10-color" onchange="renderS10Cyclone()" class="code-select">
+                <option value="#FF8C00" selected>'darkorange'</option>
+                <option value="#3CB371">'mediumseagreen'</option>
+                <option value="#4682B4">'steelblue'</option>
+                <option value="#5E48C4">'#5E48C4'</option>
+              </select>,</div>
+              <div class="pl-4">s=<select id="s10-size" onchange="renderS10Cyclone()" class="code-select">
+                <option value="80">80</option>
+                <option value="120">120</option>
+                <option value="150" selected>150</option>
+                <option value="200">200</option>
+              </select>, alpha=<select id="s10-alpha" onchange="renderS10Cyclone()" class="code-select">
+                <option value="0.6">0.6</option>
+                <option value="0.85">0.85</option>
+                <option value="1.0" selected>1.0</option>
+              </select></div>
+              <div>)</div>
+            </div>
+
+            <div class="text-emerald-400 italic pt-1"># Add title, labels, grid, save &amp; display</div>
+            <div>plt.title(<span class="text-emerald-300">'Cyclone Wind Speed vs Rainfall'</span>)</div>
+            <div>plt.xlabel(<span class="text-emerald-300">'Wind Speed (km/h)'</span>)</div>
+            <div>plt.ylabel(<span class="text-emerald-300">'Rainfall (mm)'</span>)</div>
+            <div class="flex flex-wrap items-center gap-1">
+              <span>plt.grid(True, linestyle=</span>
+              <select id="s10-grid-style" onchange="renderS10Cyclone()" class="code-select">
+                <option value="--" selected>'--'</option>
+                <option value="-">'-'</option>
+                <option value=":">':'</option>
+              </select>,
+              <span>alpha=0.6)</span>
+            </div>
+            <div>plt.savefig(<span class="text-emerald-300">'cyclone_scatter_plot.png'</span>, dpi=150, bbox_inches=<span class="text-emerald-300">'tight'</span>)</div>
+            <div>plt.show()</div>
+          </div>
+
+          <div class="bg-slate-950/95 p-3 rounded-2xl border border-alphagen-cyan/40 text-xs font-sans text-slate-200 leading-relaxed">
+            <strong class="text-alphagen-yellow">Positive Correlation:</strong> As cyclone <strong>wind speed</strong> increases (65 → 300 km/h), <strong>rainfall</strong> also rises steadily (80 → 500 mm)!
+          </div>
+        </div>
+
+        <div class="col-span-5 bg-alphagen-purpleGhost border-2 border-alphagen-purplePale rounded-3xl p-4 flex flex-col justify-between items-center">
+          <div class="w-full flex justify-between items-center">
+            <span class="text-xs font-extrabold text-alphagen-purple uppercase"><i class="fa-solid fa-display mr-1"></i> Live Chart Output</span>
+            <span class="text-[10px] font-mono font-bold bg-white px-2.5 py-0.5 rounded-full border border-alphagen-purplePale text-alphagen-purple">25 Cyclones</span>
+          </div>
+
+          <div class="my-auto w-full bg-white rounded-2xl border-2 border-slate-300 p-2 shadow-md flex items-center justify-center">
+            <canvas id="canvas-s10-cyclone" width="440" height="310" class="w-full h-auto rounded-lg"></canvas>
+          </div>
+
+          <div class="w-full bg-white p-2 rounded-xl border border-alphagen-purplePale text-center text-[11px] font-bold text-alphagen-purple">
+            Try switching <code>marker</code>, <code>color</code>, <code>s</code>, <code>alpha</code>, and grid style!
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= SLIDE 11: CODING CHALLENGE — ICE CREAM SALES SCENARIO ================= -->
+    <div id="slide-11" class="slide-panel bg-white justify-between">
+      <div>
+        <span class="text-xs uppercase font-extrabold tracking-wider text-alphagen-purple bg-alphagen-purpleGhost px-4 py-1.5 rounded-md border border-alphagen-purplePale">Hands-On Challenge • Scenario</span>
+        <h2 class="text-3xl font-extrabold text-alphagen-purple mt-1">Ice Cream Sales vs Afternoon Temperature</h2>
+      </div>
+
+      <div class="grid grid-cols-2 gap-6 my-auto items-stretch">
+        <div class="bg-alphagen-purpleGhost border-2 border-alphagen-purplePale rounded-3xl p-5 flex flex-col justify-between">
+          <div>
+            <span class="bg-alphagen-purple text-white text-xs font-extrabold px-3.5 py-1 rounded-full uppercase">SCENARIO TASK</span>
+            <h3 class="font-extrabold text-base text-alphagen-purple mt-2 mb-1">Local Café Sales Tracker</h3>
+            <p class="text-xs font-medium text-alphagen-darkGrey mb-3 leading-relaxed">
+              A local café owner records the daily afternoon <strong>temperature (°C)</strong> and the number of <strong>ice cream cones sold</strong> across 10 warm days.
+            </p>
+
+            <div class="space-y-2 text-xs">
+              <div class="checkbox-card" id="c1-1" onclick="toggleCheck('c1-1', 'c1', 4)">
+                <div class="checkbox-box"><i class="fa-solid fa-check"></i></div>
+                <span class="font-bold text-alphagen-nearBlack">1. Create a CSV file named <strong>ice_cream_sales.csv</strong> with columns <strong>Temperature</strong> and <strong>ConesSold</strong> (at least 10 realistic data points).</span>
+              </div>
+              <div class="checkbox-card" id="c1-2" onclick="toggleCheck('c1-2', 'c1', 4)">
+                <div class="checkbox-box"><i class="fa-solid fa-check"></i></div>
+                <span class="font-bold text-alphagen-nearBlack">2. Load the CSV with Pandas and plot a scatter chart with <strong>Temperature</strong> on the x-axis and <strong>ConesSold</strong> on the y-axis.</span>
+              </div>
+              <div class="checkbox-card" id="c1-3" onclick="toggleCheck('c1-3', 'c1', 4)">
+                <div class="checkbox-box"><i class="fa-solid fa-check"></i></div>
+                <span class="font-bold text-alphagen-nearBlack">3. Style with square markers (<code>'s'</code>), color <code>'mediumseagreen'</code>, smaller size (<code>s=50</code>), title, axis labels, and a grid.</span>
+              </div>
+              <div class="checkbox-card" id="c1-4" onclick="toggleCheck('c1-4', 'c1', 4)">
+                <div class="checkbox-box"><i class="fa-solid fa-check"></i></div>
+                <span class="font-bold text-alphagen-nearBlack">4. Save the chart as <strong>ice_cream_scatter.png</strong> and display it on screen.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-3 p-2.5 bg-white border border-alphagen-purplePale rounded-xl text-[11px] font-bold text-alphagen-purple">
+            Progress: <span id="c1-count">0 / 4</span> tasks completed
+          </div>
+        </div>
+
+        <div class="bg-alphagen-yellowPale/60 border-2 border-alphagen-yellowDark rounded-3xl p-5 flex flex-col justify-between">
+          <div>
+            <span class="bg-alphagen-yellow text-alphagen-nearBlack text-xs font-extrabold px-3.5 py-1 rounded-full uppercase">SCENARIO OBSERVATIONS</span>
+            <h3 class="font-extrabold text-lg text-alphagen-nearBlack mt-2 mb-3">What Does Your Data Show?</h3>
+
+            <ul class="space-y-3 text-xs font-semibold text-alphagen-nearBlack">
+              <li class="bg-white p-3.5 rounded-2xl border border-alphagen-yellowDark/50 flex items-start gap-3 shadow-sm">
+                <i class="fa-solid fa-arrow-trend-up text-emerald-600 text-base mt-0.5"></i>
+                <span>What <strong>direction</strong> do the points move as the afternoon temperature rises?</span>
+              </li>
+              <li class="bg-white p-3.5 rounded-2xl border border-alphagen-yellowDark/50 flex items-start gap-3 shadow-sm">
+                <i class="fa-solid fa-sun text-orange-500 text-base mt-0.5"></i>
+                <span>On the <strong>hottest day</strong> in your CSV, were ice cream sales the highest too?</span>
+              </li>
+              <li class="bg-white p-3.5 rounded-2xl border border-alphagen-yellowDark/50 flex items-start gap-3 shadow-sm">
+                <i class="fa-solid fa-circle-question text-alphagen-purple text-base mt-0.5"></i>
+                <span>Were there any <strong>surprise days (outliers)</strong> that broke the pattern (for example, a hot rainy day with lower sales)?</span>
+              </li>
+            </ul>
+          </div>
+
+          <div class="mt-3 p-2.5 bg-white border border-alphagen-yellowDark rounded-xl text-[11px] font-bold text-alphagen-nearBlack text-center">
+            Remember: Save <code>ice_cream_sales.csv</code> in the same folder as your Python script!
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= SLIDE 12: FINAL KNOWLEDGE CHECK ================= -->
+    <div id="slide-12" class="slide-panel bg-white justify-between">
+      <div>
+        <span class="text-xs uppercase font-extrabold tracking-wider text-alphagen-purple bg-alphagen-purpleGhost px-4 py-1.5 rounded-md border border-alphagen-purplePale">Final Knowledge Check</span>
+        <h2 class="text-3xl font-extrabold text-alphagen-purple mt-1">Scatter Plot Mastery Quiz</h2>
+      </div>
+
+      <div class="space-y-3 my-auto">
+        <div class="bg-alphagen-purpleGhost border-2 border-alphagen-purplePale p-3.5 rounded-2xl flex items-center justify-between gap-4">
+          <div class="max-w-md">
+            <h4 class="font-extrabold text-sm text-alphagen-nearBlack">1. What is the correct syntax for plotting a scatter plot in Matplotlib?</h4>
+          </div>
+          <div class="flex gap-2 shrink-0">
+            <button onclick="checkFinalQuiz(this, true)" class="quiz-option px-3.5 py-2 font-mono text-xs">plt.scatter(x, y)</button>
+            <button onclick="checkFinalQuiz(this, false)" class="quiz-option px-3.5 py-2 font-mono text-xs">plt.bar(x, y)</button>
+            <button onclick="checkFinalQuiz(this, false)" class="quiz-option px-3.5 py-2 font-mono text-xs">plt.points(x, y)</button>
+          </div>
+        </div>
+
+        <div class="bg-alphagen-purpleGhost border-2 border-alphagen-purplePale p-3.5 rounded-2xl flex items-center justify-between gap-4">
+          <div class="max-w-md">
+            <h4 class="font-extrabold text-sm text-alphagen-nearBlack">2. What is the correct syntax for reading a CSV file into Pandas?</h4>
+          </div>
+          <div class="flex gap-2 shrink-0">
+            <button onclick="checkFinalQuiz(this, false)" class="quiz-option px-3.5 py-2 font-mono text-xs">plt.read_csv('file.csv')</button>
+            <button onclick="checkFinalQuiz(this, true)" class="quiz-option px-3.5 py-2 font-mono text-xs">pd.read_csv('file.csv')</button>
+            <button onclick="checkFinalQuiz(this, false)" class="quiz-option px-3.5 py-2 font-mono text-xs">np.open_csv('file.csv')</button>
+          </div>
+        </div>
+
+        <div class="bg-alphagen-purpleGhost border-2 border-alphagen-purplePale p-3.5 rounded-2xl flex items-center justify-between gap-4">
+          <div class="max-w-md">
+            <h4 class="font-extrabold text-sm text-alphagen-nearBlack">3. What do <code class="font-mono text-purple-700">s</code> and <code class="font-mono text-purple-700">marker</code> control in <code class="font-mono text-purple-700">plt.scatter()</code>?</h4>
+          </div>
+          <div class="flex gap-2 shrink-0 max-w-[540px]">
+            <button onclick="checkFinalQuiz(this, true)" class="quiz-option px-3 py-2 text-xs">s sets marker size, marker sets point shape</button>
+            <button onclick="checkFinalQuiz(this, false)" class="quiz-option px-3 py-2 text-xs">s sets slope, marker sets title color</button>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <button onclick="triggerGrandCelebration()" class="w-full bg-alphagen-yellow hover:bg-alphagen-yellowDark text-alphagen-nearBlack font-extrabold py-3.5 rounded-2xl text-base btn-interactive shadow-lg flex items-center justify-center gap-3">
+          <i class="fa-solid fa-trophy text-alphagen-purple text-xl"></i>
+          <span>Celebrate</span>
+          <span>🎉</span>
+        </button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Bottom Navigation Control Bar -->
+  <div class="nav-bar">
+    <button id="prev-btn" class="nav-btn btn-interactive" onclick="prevSlide()" disabled>
+      <i class="fa-solid fa-arrow-left"></i>
+      <span>Previous</span>
+    </button>
+
+    <span class="text-xs font-semibold text-white/90">
+      Use Arrow Keys (← / →) or buttons to navigate slides
+    </span>
+
+    <button id="next-btn" class="nav-btn btn-interactive" onclick="handleNextOrFinish()">
+      <span id="next-btn-text">Next</span>
+      <i id="next-btn-icon" class="fa-solid fa-arrow-right"></i>
+    </button>
+  </div>
+</div>
+
+<script>
+let currentSlide = 1;
+const totalSlides = 12;
+let soundEnabled = true;
+let audioCtx = null;
+
+function playSound(type) {
+  if (!soundEnabled) return;
+  try {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (!audioCtx) return;
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.connect(g);
+    g.connect(audioCtx.destination);
+    const now = audioCtx.currentTime;
+
+    if (type === 'correct') {
+      o.type = 'sine';
+      o.frequency.setValueAtTime(523, now);
+      o.frequency.exponentialRampToValueAtTime(659, now + 0.15);
+      g.gain.setValueAtTime(0.1, now);
+      g.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+      o.start();
+      o.stop(now + 0.3);
+    } else if (type === 'wrong') {
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(180, now);
+      o.frequency.linearRampToValueAtTime(110, now + 0.2);
+      g.gain.setValueAtTime(0.1, now);
+      g.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+      o.start();
+      o.stop(now + 0.25);
+    } else {
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(360, now);
+      o.frequency.exponentialRampToValueAtTime(720, now + 0.08);
+      g.gain.setValueAtTime(0.1, now);
+      g.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+      o.start();
+      o.stop(now + 0.08);
+    }
+  } catch (e) {}
+}
+
+function toggleAudio() {
+  soundEnabled = !soundEnabled;
+  const iconHtml = soundEnabled ? '<i class="fa-solid fa-volume-high"></i>' : '<i class="fa-solid fa-volume-xmark"></i>';
+  const topBtn = document.getElementById('top-audio-btn');
+  const stageBtn = document.getElementById('audio-btn');
+  if (topBtn) topBtn.innerHTML = soundEnabled ? '<i class="fa-solid fa-volume-high text-base"></i>' : '<i class="fa-solid fa-volume-xmark text-base"></i>';
+  if (stageBtn) stageBtn.innerHTML = iconHtml;
+}
+
+function triggerSuccessConfetti() {
+  playSound('correct');
+  if (typeof confetti === 'function') {
+    confetti({ particleCount: 75, spread: 60, origin: { y: 0.6 } });
+  }
+}
+
+function triggerGrandCelebration() {
+  playSound('correct');
+  if (typeof confetti === 'function') {
+    confetti({ particleCount: 150, spread: 90, origin: { y: 0.5 }, colors: ['#5E48C4', '#FFD071', '#59E4FB', '#ED5661', '#10B981'] });
+    setTimeout(() => {
+      confetti({ particleCount: 90, angle: 60, spread: 55, origin: { x: 0 } });
+      confetti({ particleCount: 90, angle: 120, spread: 55, origin: { x: 1 } });
+    }, 250);
+  }
+}
+
+function initHeaderDots() {
+  const c = document.getElementById('header-dots-container');
+  if (!c) return;
+  c.innerHTML = '';
+  for (let i = 1; i <= totalSlides; i++) {
+    const d = document.createElement('div');
+    d.className = 'dot-indicator ' + (i === 1 ? 'active' : '');
+    d.onclick = () => goToSlide(i);
+    c.appendChild(d);
+  }
+}
+
+function updateSlideDisplay() {
+  document.querySelectorAll('.slide-panel').forEach((p, i) => p.classList.toggle('active', i + 1 === currentSlide));
+  document.querySelectorAll('.dot-indicator').forEach((d, i) => d.classList.toggle('active', i + 1 === currentSlide));
+
+  const pill = document.getElementById('slide-counter-pill');
+  const dd = document.getElementById('slide-dropdown');
+  const prevBtn = document.getElementById('prev-btn');
+  const nextBtn = document.getElementById('next-btn');
+  const nextText = document.getElementById('next-btn-text');
+  const nextIcon = document.getElementById('next-btn-icon');
+
+  if (pill) pill.innerText = `Slide ${currentSlide} / ${totalSlides}`;
+  if (dd) dd.value = currentSlide;
+  if (prevBtn) prevBtn.disabled = currentSlide === 1;
+
+  if (nextBtn && nextText && nextIcon) {
+    if (currentSlide === totalSlides) {
+      nextText.innerText = 'End & Celebrate';
+      nextIcon.className = 'fa-solid fa-flag-checkered';
+      nextBtn.classList.add('finish-btn');
+    } else {
+      nextText.innerText = 'Next';
+      nextIcon.className = 'fa-solid fa-arrow-right';
+      nextBtn.classList.remove('finish-btn');
+    }
+  }
+}
+
+function handleNextOrFinish() {
+  if (currentSlide === totalSlides) triggerGrandCelebration();
+  else nextSlide();
+}
+
+function nextSlide() {
+  if (currentSlide < totalSlides) {
+    currentSlide++;
+    updateSlideDisplay();
+    playSound('pop');
+  }
+}
+
+function prevSlide() {
+  if (currentSlide > 1) {
+    currentSlide--;
+    updateSlideDisplay();
+    playSound('pop');
+  }
+}
+
+function goToSlide(n) {
+  if (n >= 1 && n <= totalSlides) {
+    currentSlide = n;
+    updateSlideDisplay();
+    playSound('pop');
+  }
+}
+
+function fitStageToScreen() {
+  const stage = document.querySelector('.slide-stage');
+  const nav = document.querySelector('.nav-bar');
+  if (!stage) return;
+  const availableWidth = window.innerWidth - 32;
+  if (availableWidth < 1280) {
+    const scale = availableWidth / 1280;
+    stage.style.transform = `scale(${scale})`;
+    stage.style.marginBottom = `-${720 * (1 - scale)}px`;
+    if (nav) nav.style.transform = `scale(${scale})`;
+  } else {
+    stage.style.transform = 'none';
+    stage.style.marginBottom = '0px';
+    if (nav) nav.style.transform = 'none';
+  }
+}
+
+/* MARKER DRAW HELPER */
+function drawMarker(ctx, shape, x, y, r, fill, edge, alpha) {
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = fill;
+  ctx.beginPath();
+  if (shape === 'o') {
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+  } else if (shape === 's') {
+    ctx.rect(x - r, y - r, r * 2, r * 2);
+  } else if (shape === 'D') {
+    ctx.moveTo(x, y - r * 1.25);
+    ctx.lineTo(x + r * 1.25, y);
+    ctx.lineTo(x, y + r * 1.25);
+    ctx.lineTo(x - r * 1.25, y);
+    ctx.closePath();
+  } else if (shape === '^') {
+    ctx.moveTo(x, y - r * 1.25);
+    ctx.lineTo(x + r * 1.2, y + r);
+    ctx.lineTo(x - r * 1.2, y + r);
+    ctx.closePath();
+  } else if (shape === '*') {
+    for (let i = 0; i < 10; i++) {
+      const ang = (Math.PI / 5) * i - Math.PI / 2;
+      const rad = i % 2 === 0 ? r * 1.4 : r * 0.6;
+      const px = x + Math.cos(ang) * rad;
+      const py = y + Math.sin(ang) * rad;
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+  }
+  ctx.fill();
+  if (edge && edge !== 'none') {
+    ctx.strokeStyle = edge;
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/* SLIDE 3: CORRELATION PATTERN EXPLORER */
+let currentCorrMode = 'positive';
+
+function setCorrelationMode(mode) {
+  currentCorrMode = mode;
+  playSound('pop');
+  document.getElementById('corr-btn-pos')?.classList.toggle('active-corr-tab', mode === 'positive');
+  document.getElementById('corr-btn-neg')?.classList.toggle('active-corr-tab', mode === 'negative');
+  document.getElementById('corr-btn-none')?.classList.toggle('active-corr-tab', mode === 'none');
+
+  const cap = document.getElementById('corr-caption');
+  if (cap) {
+    if (mode === 'positive') {
+      cap.innerHTML = '<strong class="text-emerald-700">Positive Correlation:</strong> As X increases, Y also goes <strong>up</strong> (points slope upward from left to right).';
+    } else if (mode === 'negative') {
+      cap.innerHTML = '<strong class="text-rose-700">Negative Correlation:</strong> As X increases, Y goes <strong>down</strong> (points slope downward from left to right).';
+    } else {
+      cap.innerHTML = '<strong class="text-slate-700">No Correlation:</strong> Points are randomly scattered with <strong>no clear upward or downward pattern</strong>.';
+    }
+  }
+  renderS3Correlation();
+}
+
+function renderS3Correlation() {
+  const canvas = document.getElementById('canvas-s3-corr');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, w, h);
+
+  const padL = 36, padR = 16, padT = 18, padB = 30;
+  const plotW = w - padL - padR, plotH = h - padT - padB;
+
+  for (let i = 0; i <= 4; i++) {
+    const y = padT + (plotH / 4) * i;
+    const x = padL + (plotW / 4) * i;
+    ctx.strokeStyle = 'rgba(148,163,184,0.35)';
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
+  }
+  ctx.setLineDash([]);
+
+  let pts = [];
+  let col = '#10B981';
+  if (currentCorrMode === 'positive') {
+    pts = [[1,1.5],[2,2.4],[3,2.1],[4,3.8],[5,4.2],[6,5.5],[7,5.2],[8,6.8],[9,7.6],[10,8.2]];
+    col = '#10B981';
+  } else if (currentCorrMode === 'negative') {
+    pts = [[1,8.5],[2,7.8],[3,8.1],[4,6.4],[5,5.9],[6,4.8],[7,5.1],[8,3.2],[9,2.4],[10,1.7]];
+    col = '#ED5661';
+  } else {
+    pts = [[1,7.5],[2,2.2],[3,6.1],[4,3.8],[5,8.4],[6,1.9],[7,6.8],[8,4.1],[9,8.0],[10,2.9]];
+    col = '#5E48C4';
+  }
+
+  pts.forEach(([px, py]) => {
+    const x = padL + ((px - 0.3) / 10.4) * plotW;
+    const y = padT + plotH - ((py - 0.5) / 9.2) * plotH;
+    drawMarker(ctx, 'o', x, y, 7, col, '#ffffff', 0.92);
+  });
+
+  ctx.strokeStyle = '#1A1A1A';
+  ctx.lineWidth = 1.4;
+  ctx.strokeRect(padL, padT, plotW, plotH);
+
+  ctx.fillStyle = '#404048';
+  ctx.font = 'bold 10.5px Poppins, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('X-Value', padL + plotW / 2, h - 8);
+  ctx.save();
+  ctx.translate(14, padT + plotH / 2);
+  ctx.rotate(-Math.PI / 2);
+  ctx.fillText('Y-Value', 0, 0);
+  ctx.restore();
+}
+
+/* SLIDE 5: DATA TYPE CHECK */
+let foundScatterTypes = 0;
+const scatterTypeMessages = {
+  numerical: { ok: true, msg: 'Yes! Both X and Y axes must hold numbers (e.g., hours, scores, temperatures).' },
+  continuous: { ok: true, msg: 'Yes! Values that change gradually with no fixed gaps (e.g., time, weight, speed).' },
+  paired: { ok: true, msg: 'Yes! Each point pairs one X value with one Y value from the same record.' },
+  singlecat: { ok: false, msg: 'Not suitable! A single category name has no X/Y numeric pair to plot on a grid.' },
+  unpaired: { ok: false, msg: 'Not suitable! An unpaired text list cannot form (X, Y) coordinates on a scatter plot.' }
+};
+
+function checkScatterDataType(key, btn) {
+  const info = scatterTypeMessages[key];
+  const fb = document.getElementById('sc-dt-feedback');
+  if (info.ok) {
+    if (!btn.classList.contains('selected-correct')) {
+      btn.classList.add('selected-correct');
+      foundScatterTypes++;
+    }
+    fb.className = 'bg-emerald-50 border-2 border-emerald-400 rounded-2xl p-4 text-center text-sm font-bold text-emerald-900 min-h-[78px] flex flex-col items-center justify-center gap-1';
+    fb.innerHTML = `<span>${info.msg}</span><span class="text-xs font-semibold text-emerald-700">Found correct types: <strong>${foundScatterTypes} / 3</strong></span>`;
+    if (foundScatterTypes === 3) triggerSuccessConfetti();
+    else playSound('correct');
+  } else {
+    btn.classList.add('selected-wrong');
+    fb.className = 'bg-red-50 border-2 border-red-400 rounded-2xl p-4 text-center text-sm font-bold text-red-900 min-h-[78px] flex flex-col items-center justify-center gap-1';
+    fb.innerHTML = `<span>${info.msg}</span><span class="text-xs font-semibold text-red-700">Found correct types: <strong>${foundScatterTypes} / 3</strong></span>`;
+    playSound('wrong');
+  }
+}
+
+/* SLIDE 6: GAMING HOURS VS TEST SCORES */
+const s6LineHelp = {
+  1: '<strong class="text-alphagen-yellow">Imports:</strong> Loads Matplotlib to draw charts and NumPy to store numeric arrays.',
+  2: '<strong class="text-alphagen-yellow">Data Arrays:</strong> Pairs each student\'s weekly gaming hours (X) with their test score (Y).',
+  3: '<strong class="text-alphagen-yellow">plt.scatter():</strong> Places one marker per student. Customize <code>color</code>, <code>marker</code>, size <code>s</code>, <code>edgecolors</code>, and <code>alpha</code>.',
+  4: '<strong class="text-alphagen-yellow">Title &amp; Labels:</strong> Gives clear meaning to both axes so viewers can read the relationship.',
+  5: '<strong class="text-alphagen-yellow">Grid, Save &amp; Show:</strong> Adds dashed guide lines, saves a sharp PNG at 150 DPI, and displays the chart.'
+};
+
+function explainS6Line(num) {
+  document.querySelectorAll('#slide-6 .code-line-row').forEach(r => r.classList.remove('active-line'));
+  document.getElementById(`s6-line-${num}`)?.classList.add('active-line');
+  const box = document.getElementById('s6-explain');
+  if (box && s6LineHelp[num]) box.innerHTML = s6LineHelp[num];
+}
+
+function renderS6Scatter() {
+  const canvas = document.getElementById('canvas-s6-scatter');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, w, h);
+
+  const xs = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20];
+  const ys = [96, 94, 91, 92, 88, 86, 89, 83, 81, 85, 79, 77, 80, 74, 72, 76, 68, 71, 65];
+  const col = document.getElementById('s6-color')?.value || '#FF8C00';
+  const marker = document.getElementById('s6-marker')?.value || 'D';
+  const size = parseFloat(document.getElementById('s6-size')?.value || '120');
+  const edge = document.getElementById('s6-edge')?.value || 'none';
+  const alpha = parseFloat(document.getElementById('s6-alpha')?.value || '1.0');
+  const r = Math.sqrt(size) * 0.62;
+
+  const padL = 50, padR = 18, padT = 36, padB = 44;
+  const plotW = w - padL - padR, plotH = h - padT - padB;
+  const xMin = 0, xMax = 21, yMin = 60, yMax = 100;
+
+  ctx.fillStyle = '#1A1A1A';
+  ctx.font = 'bold 13px Poppins, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('Gaming Hours vs Test Scores', padL + plotW / 2, 20);
+
+  for (let yv = 65; yv <= 95; yv += 5) {
+    const y = padT + plotH - ((yv - yMin) / (yMax - yMin)) * plotH;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(148,163,184,0.5)';
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = '#334155'; ctx.font = '10px Fira Code, monospace'; ctx.textAlign = 'right';
+    ctx.fillText(yv, padL - 7, y + 3);
+  }
+  for (let xv = 2.5; xv <= 20; xv += 2.5) {
+    const x = padL + ((xv - xMin) / (xMax - xMin)) * plotW;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(148,163,184,0.4)';
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = '#334155'; ctx.font = '9.5px Fira Code, monospace'; ctx.textAlign = 'center';
+    ctx.fillText(xv.toFixed(1), x, padT + plotH + 14);
+  }
+
+  xs.forEach((xv, i) => {
+    const x = padL + ((xv - xMin) / (xMax - xMin)) * plotW;
+    const y = padT + plotH - ((ys[i] - yMin) / (yMax - yMin)) * plotH;
+    drawMarker(ctx, marker, x, y, r, col, edge, alpha);
+  });
+
+  ctx.strokeStyle = '#1A1A1A'; ctx.lineWidth = 1.3;
+  ctx.strokeRect(padL, padT, plotW, plotH);
+
+  ctx.fillStyle = '#1A1A1A'; ctx.font = 'bold 10.5px Poppins, sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('Gaming Hours Per Week', padL + plotW / 2, h - 8);
+  ctx.save(); ctx.translate(14, padT + plotH / 2); ctx.rotate(-Math.PI / 2);
+  ctx.fillText('Test Score (%)', 0, 0); ctx.restore();
+}
+
+/* SLIDE 10: CYCLONE WIND SPEED VS RAINFALL */
+function renderS10Cyclone() {
+  const canvas = document.getElementById('canvas-s10-cyclone');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, w, h);
+
+  const wind = [65,75,85,90,100,110,120,130,140,150,160,170,180,190,200,210,220,230,240,250,260,270,280,290,300];
+  const rain = [80,95,120,110,145,150,180,190,220,210,250,240,280,290,320,310,350,340,390,370,420,430,460,450,500];
+  const marker = document.getElementById('s10-marker')?.value || 'o';
+  const col = document.getElementById('s10-color')?.value || '#FF8C00';
+  const size = parseFloat(document.getElementById('s10-size')?.value || '150');
+  const alpha = parseFloat(document.getElementById('s10-alpha')?.value || '1.0');
+  const gridStyle = document.getElementById('s10-grid-style')?.value || '--';
+  const r = Math.sqrt(size) * 0.56;
+
+  const padL = 52, padR = 18, padT = 36, padB = 44;
+  const plotW = w - padL - padR, plotH = h - padT - padB;
+  const xMin = 50, xMax = 315, yMin = 50, yMax = 530;
+
+  ctx.fillStyle = '#1A1A1A'; ctx.font = 'bold 13px Poppins, sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('Cyclone Wind Speed vs Rainfall', padL + plotW / 2, 20);
+
+  function applyDash() {
+    if (gridStyle === '--') ctx.setLineDash([4, 3]);
+    else if (gridStyle === ':') ctx.setLineDash([2, 2]);
+    else ctx.setLineDash([]);
+  }
+
+  for (let yv = 100; yv <= 500; yv += 100) {
+    const y = padT + plotH - ((yv - yMin) / (yMax - yMin)) * plotH;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(148,163,184,0.5)';
+    applyDash();
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = '#334155'; ctx.font = '10px Fira Code, monospace'; ctx.textAlign = 'right';
+    ctx.fillText(yv, padL - 7, y + 3);
+  }
+  for (let xv = 100; xv <= 300; xv += 50) {
+    const x = padL + ((xv - xMin) / (xMax - xMin)) * plotW;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(148,163,184,0.4)';
+    applyDash();
+    ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = '#334155'; ctx.font = '10px Fira Code, monospace'; ctx.textAlign = 'center';
+    ctx.fillText(xv, x, padT + plotH + 14);
+  }
+
+  wind.forEach((xv, i) => {
+    const x = padL + ((xv - xMin) / (xMax - xMin)) * plotW;
+    const y = padT + plotH - ((rain[i] - yMin) / (yMax - yMin)) * plotH;
+    drawMarker(ctx, marker, x, y, r, col, 'none', alpha);
+  });
+
+  ctx.strokeStyle = '#1A1A1A'; ctx.lineWidth = 1.3;
+  ctx.strokeRect(padL, padT, plotW, plotH);
+
+  ctx.fillStyle = '#1A1A1A'; ctx.font = 'bold 10.5px Poppins, sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('Wind Speed (km/h)', padL + plotW / 2, h - 8);
+  ctx.save(); ctx.translate(14, padT + plotH / 2); ctx.rotate(-Math.PI / 2);
+  ctx.fillText('Rainfall (mm)', 0, 0); ctx.restore();
+}
+
+/* CHECKLIST TOGGLER */
+function toggleCheck(cardId, prefix, total) {
+  playSound('pop');
+  document.getElementById(cardId)?.classList.toggle('checked');
+  let count = 0;
+  for (let i = 1; i <= total; i++) {
+    if (document.getElementById(`${prefix}-${i}`)?.classList.contains('checked')) count++;
+  }
+  const el = document.getElementById(`${prefix}-count`);
+  if (el) el.innerText = `${count} / ${total}`;
+  if (count === total) triggerSuccessConfetti();
+}
+
+/* FINAL QUIZ */
+function checkFinalQuiz(btn, isCorrect) {
+  const row = btn.parentElement;
+  row.querySelectorAll('.quiz-option').forEach(b => b.classList.remove('selected-correct', 'selected-wrong'));
+  if (isCorrect) {
+    btn.classList.add('selected-correct');
+    playSound('correct');
+  } else {
+    btn.classList.add('selected-wrong');
+    playSound('wrong');
+  }
+}
+
+document.addEventListener('keydown', e => {
+  if (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
+  if (e.key === 'ArrowRight') handleNextOrFinish();
+  if (e.key === 'ArrowLeft') prevSlide();
+});
+
+window.addEventListener('resize', fitStageToScreen);
+
+function initScatterPresentation() {
+  currentSlide = 1;
+  initHeaderDots();
+  updateSlideDisplay();
+  fitStageToScreen();
+  renderS3Correlation();
+  renderS6Scatter();
+  renderS10Cyclone();
+}
+
+if (document.readyState === 'loading') {
+  window.addEventListener('DOMContentLoaded', initScatterPresentation);
+} else {
+  initScatterPresentation();
+}
+</script>
+</body>
+</html>
